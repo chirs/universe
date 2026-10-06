@@ -19,7 +19,7 @@ const SWELL_HZ = [0.013, 0.021, 0.017, 0.009];
 const VOWELS = [[800, 1150, 2900], [450, 800, 2830], [325, 700, 2530], [400, 1600, 2700]];
 const FORMANT_GAIN = [1, 0.5, 0.25];
 const SUNG = [1, 1, 1, 3 / 2, 5 / 4, 1 / 2];
-const VOICE_GAIN = 0.5;
+const VOICE_GAIN = 1.5;
 const GLIDE_S = 1.5;
 const FADE_S = 3;
 const MAX_GAIN = 1;
@@ -37,7 +37,7 @@ export function soundParams(radius) {
     cutoff: span(1200, 160, t),
     wet: 0.45 + 0.4 * t,
     rumble: span(0.02, 0.25, t),
-    voice: span(1, 0.12, t),
+    voice: span(1, 0.3, t),
   };
 }
 
@@ -81,7 +81,11 @@ export function createAmbient(volume) {
 
   const master = ctx.createGain();
   master.gain.value = 0;
-  master.connect(ctx.destination);
+  // Catches her peaks so a louder voice doesn't clip.
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -6;
+  limiter.ratio.value = 12;
+  master.connect(limiter).connect(ctx.destination);
 
   const dry = ctx.createGain();
   const wet = ctx.createGain();
