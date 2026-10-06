@@ -84,6 +84,7 @@ export function clusterSummary(cluster) {
   parts.push(cluster.dist ? `${formatDistance(cluster.dist * 1e6 * LY)} from the Milky Way` : 'centered on the Milky Way');
   parts.push(`approximate diameter ${formatDistance(cluster.size * 1e6 * LY)}`);
   if (cluster.sc) parts.push(`${cluster.sc} supercluster`);
+  if (cluster.ripple) parts.push(`its black hole sends out a sound wave every ${cluster.ripple / 1e6} million years, a B♭ 57 octaves below middle C: the drone you hear with Sound on`);
   return parts.join(' · ');
 }
 

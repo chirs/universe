@@ -18,7 +18,7 @@ import {
   messageSummary, notableGalaxySummary,
 } from '../js/summaries.js';
 import { frame, logY, angleX, TICKS, R_MIN, R_MAX } from '../js/overview.js';
-import { soundParams } from '../js/audio.js';
+import { soundParams, DRONE_HZ, OCTAVES } from '../js/audio.js';
 import {
   PLANETS, BELTS, STARS, BRIGHT_STARS, LOCAL_GROUP, CLUSTERS, SUPERCLUSTERS, VOIDS, SIGNPOSTS, SCALE_UNITS, AU, LY, J2000_MS,
   SGR_A_STAR, S_STARS, MILKY_WAY, YEAR_D, SOLAR_MASS, SPIRAL_ARMS, MILKY_WAY_OBJECTS, PC, LOCAL_BUBBLE, STAR_SYSTEMS, LOCAL_GROUP_STOPS,
@@ -122,7 +122,7 @@ test('hover summaries describe each kind of named object', () => {
   assert.match(galaxySummary(LOCAL_GROUP[1]), /^Spiral galaxy /);
   assert.match(clusterSummary(CLUSTERS[0]), /^Galaxy group · centered on the Milky Way/);
   assert.match(clusterSummary(CLUSTERS.find((c) => c.name === 'Virgo Cluster')), /^Galaxy cluster /);
-  assert.match(clusterSummary(CLUSTERS.find((c) => c.abell === 426)), /^Galaxy cluster · Abell 426 · .* · Perseus-Pisces supercluster$/);
+  assert.match(clusterSummary(CLUSTERS.find((c) => c.abell === 426)), /^Galaxy cluster · Abell 426 · .* · Perseus-Pisces supercluster · .*B♭ 57 octaves below middle C.*$/);
   assert.match(superclusterSummary(SUPERCLUSTERS[0]), /^Supercluster · .* · Abell 1060, 3526/);
   assert.match(voidSummary(VOIDS[0]), /^Void · centre /);
   assert.match(landmarkSummary({ dist: 54e6 * LY, size: 55e6 * LY }), /^Large-scale structure /);
@@ -776,17 +776,19 @@ test('galaxy disks rotate like orbits and the Local Group stops are centered on 
   for (const g of LOCAL_GROUP) if (g.inclination !== undefined) assert.ok(g.ra !== undefined && g.pa !== undefined && g.spiral, g.name);
 });
 
-test('soundParams deepens and thins out as the view widens', () => {
+test('the drone is the Perseus cluster\'s B flat, and deepens as the view widens', () => {
+  // 57 octaves up from the ripple lands within a third of a semitone of B flat 4.
+  const bFlat4 = 466.16;
+  assert.ok(Math.abs(1200 * Math.log2(DRONE_HZ[0] * 2 / bFlat4)) < 40);
+  const mean = (p) => p.weights.reduce((s, w, i) => s + w * OCTAVES[i], 0) / p.weights.reduce((s, w) => s + w, 0);
   let prev = soundParams(R_MIN);
   for (let r = R_MIN * 10; r < R_MAX; r *= 10) {
     const p = soundParams(r);
-    assert.ok(p.root < prev.root && p.cutoff < prev.cutoff && p.wet > prev.wet && p.chimeRate < prev.chimeRate);
+    assert.ok(mean(p) < mean(prev) && p.cutoff < prev.cutoff && p.wet > prev.wet && p.rumble > prev.rumble && p.voice < prev.voice);
     prev = p;
   }
   assert.deepEqual(soundParams(R_MIN / 1e6), soundParams(R_MIN));
   assert.deepEqual(soundParams(R_MAX * 1e6), soundParams(R_MAX));
-  assert.deepEqual(soundParams(LY), soundParams(LY));
-  assert.ok(Math.abs(soundParams(R_MAX).root - 55) < 1e-9);
 });
 
 test('sampled tracks interpolate, stop, and extrapolate escaping craft', () => {

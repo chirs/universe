@@ -862,7 +862,10 @@ export const CLUSTERS = [
   { name: 'Abell 3574', abell: 3574, dist: 205, l: 317.4, b: 31.0, size: 8, n: 90, sc: 'Centaurus' },
   { name: 'Abell 262', abell: 262, dist: 209, l: 136.6, b: -25.1, size: 8, n: 90, sc: 'Perseus-Pisces' },
   { name: 'Abell 3742', abell: 3742, dist: 211, l: 352.5, b: -42.2, size: 8, n: 90, sc: 'Pavo-Indus' },
-  { name: 'Perseus Cluster', abell: 426, dist: 231, l: 150.4, b: -13.4, size: 14, n: 250, sc: 'Perseus-Pisces' },
+  // ripple: years between the pressure waves spreading from its central black
+  // hole, the "B flat 57 octaves below middle C" (Fabian et al. 2003). The
+  // ambient sound is built on it.
+  { name: 'Perseus Cluster', abell: 426, dist: 231, l: 150.4, b: -13.4, size: 14, n: 250, sc: 'Perseus-Pisces', ripple: 9.6e6 },
   { name: 'Abell 194', abell: 194, dist: 233, l: 142.2, b: -63.1, size: 8, n: 90 },
   { name: 'Abell 347', abell: 347, dist: 238, l: 141.2, b: -17.6, size: 8, n: 90, sc: 'Perseus-Pisces' },
   { name: 'Abell 3656', abell: 3656, dist: 246, l: 1.9, b: -29.4, size: 8, n: 90, sc: 'Pavo-Indus' },
