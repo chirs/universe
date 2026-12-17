@@ -18,14 +18,14 @@ import {
   messageSummary, notableGalaxySummary,
 } from '../js/summaries.js';
 import { frame, logY, angleX, TICKS, R_MIN, R_MAX } from '../js/overview.js';
-import { soundParams, DRONE_HZ, OCTAVES } from '../js/audio.js';
+import { soundParams, DRONE_HZ, OCTAVES, notesFor, stopPeriods, stopNotes, phraseNotes, pluckHz } from '../js/audio.js';
 import {
   PLANETS, BELTS, STARS, BRIGHT_STARS, LOCAL_GROUP, CLUSTERS, SUPERCLUSTERS, VOIDS, SIGNPOSTS, SCALE_UNITS, AU, LY, J2000_MS,
   SGR_A_STAR, S_STARS, MILKY_WAY, YEAR_D, SOLAR_MASS, SPIRAL_ARMS, MILKY_WAY_OBJECTS, PC, LOCAL_BUBBLE, STAR_SYSTEMS, LOCAL_GROUP_STOPS,
   SPACECRAFT, COMETS, ASTEROIDS, RADCLIFFE_WAVE, MAGELLANIC_STREAM, DISTANT_OBJECTS, UNIVERSE, HELIOSPHERE, RADIO, SYSTEM_STARS, WR_140, DAY_S, INTERSTELLAR, S5_HVS1,
   GALAXIES, ARECIBO_MESSAGE, NEAR_EARTH, EARTH_RINGS, KM, ISS,
 } from '../js/data.js';
-import { CLOSE_UPS } from '../js/levels.js';
+import { CLOSE_UPS, ALL_LEVELS } from '../js/levels.js';
 import { SCO_CEN } from '../js/scocen.js';
 import { timeFromHash } from '../js/util.js';
 import { TRACKS } from '../js/spacecraft.js';
@@ -788,7 +788,60 @@ test('the drone is the Perseus cluster\'s B flat, and deepens as the view widens
     prev = p;
   }
   assert.deepEqual(soundParams(R_MIN / 1e6), soundParams(R_MIN));
-  assert.deepEqual(soundParams(R_MAX * 1e6), soundParams(R_MAX));
+  // Past the farthest we will ever see, everything but the rumble dies away.
+  const far = soundParams(R_MAX * 1e6);
+  assert.deepEqual({ ...far, fade: 1 }, soundParams(R_MAX));
+  assert.equal(far.fade, 0);
+  assert.equal(soundParams(UNIVERSE.visibilityLimit).fade, 1);
+  assert.ok(soundParams(UNIVERSE.visibilityLimit * 2).fade < 1);
+});
+
+test('a stop sings its own orbital periods, raised by octaves', () => {
+  const cents = (a, b) => 1200 * Math.log2(a / b);
+  const inRange = (hz) => hz >= DRONE_HZ[0] * 0.7 && hz < DRONE_HZ[0] * 2;
+  // Every stop has notes she can sing, in ascending order.
+  for (const lv of ALL_LEVELS) {
+    const notes = stopNotes(lv);
+    assert.ok(notes.length >= 1 && notes.every(inRange), lv.id);
+    assert.deepEqual(notes, [...notes].sort((a, b) => a - b), lv.id);
+  }
+  // Each note is its period raised by a whole number of octaves.
+  const jupiter = ALL_LEVELS.find((lv) => lv.id === 'jupiter');
+  for (const hz of stopNotes(jupiter)) {
+    assert.ok(stopPeriods(jupiter).some((p) => Math.abs(Math.log2(hz * p * DAY_S) % 1) < 1e-9 || Math.abs(Math.log2(hz * p * DAY_S) % 1) > 1 - 1e-9));
+  }
+  // Io, Europa and Ganymede are in 1:2:4 resonance: octaves, so one pitch
+  // class, and a singer's one or two notes.
+  const galilean = notesFor([1.769138, 3.551181, 7.154553]);
+  for (const hz of galilean) assert.ok(Math.abs(cents(hz, galilean[0]) % 1200) < 25 || Math.abs(cents(hz, galilean[0]) % 1200) > 1175);
+  // TRAPPIST-1's chain of 3:2 steps gives fifths.
+  const trappist = stopPeriods(ALL_LEVELS.find((lv) => lv.id === 'trappist-1'));
+  assert.equal(trappist.length, 7);
+  // Stops without orbits fall back to the mode on the drone.
+  assert.ok(stopNotes(ALL_LEVELS.find((lv) => lv.id === 'universe')).includes(DRONE_HZ[0]));
+  assert.equal(stopPeriods(ALL_LEVELS.find((lv) => lv.id === 'milky-way')), null);
+  assert.equal(stopPeriods(ALL_LEVELS.find((lv) => lv.id === 'inner')).length, 4);
+  assert.equal(stopPeriods(ALL_LEVELS.find((lv) => lv.id === 'cruithne')).length, 2);
+});
+
+test('phrases stay on the ladder and hovered objects pluck their own note', () => {
+  const rand = mulberry32(5);
+  const ladder = [100, 200, 300, 400, 500];
+  for (let k = 0; k < 200; k++) {
+    const notes = phraseNotes(rand, ladder);
+    assert.ok(notes.length >= 2 && notes.length <= 4);
+    assert.ok(notes.every((hz) => ladder.includes(hz)));
+    for (let i = 1; i < notes.length; i++) assert.notEqual(notes[i], notes[i - 1]);
+  }
+  assert.deepEqual(phraseNotes(rand, [220]), [220]);
+  for (const name of ['Io', 'Halley', 'S2', 'Sun', 'Andromeda (M31)', 'TRAPPIST-1 e']) {
+    const hz = pluckHz(name);
+    assert.ok(hz >= DRONE_HZ[0] * 1.5 && hz <= DRONE_HZ[0] * 4, name);
+  }
+  // The Perseus cluster plucks the drone's own note, and Io its period.
+  assert.ok(Math.abs(pluckHz('Perseus Cluster') / (2 * DRONE_HZ[0]) - 1) < 1e-9 || Math.abs(pluckHz('Perseus Cluster') / (4 * DRONE_HZ[0]) - 1) < 1e-9);
+  const octaves = Math.log2(pluckHz('Io') * 1.769138 * DAY_S);
+  assert.ok(Math.abs(octaves - Math.round(octaves)) < 1e-9);
 });
 
 test('sampled tracks interpolate, stop, and extrapolate escaping craft', () => {

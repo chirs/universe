@@ -434,8 +434,8 @@ function frame(now) {
     }
   }
   if (!overview) drawVignette();
-  if (sound && !overview) sound.update(view.radius);
   updateHover(view);
+  if (sound && !overview) sound.update(view.radius, { level: nearestLevel(), hits: view.hits.length, hover: hover?.name });
   drawLabels(view);
   updateHud();
   requestAnimationFrame(frame);

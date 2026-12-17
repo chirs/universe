@@ -180,12 +180,21 @@ playbooks, which clone the repo and serve `www/` as the document root.
 - `www/js/audio.js` — opt-in generative ambient sound (Web Audio, no files).
   The drone is the Perseus cluster's note: the period of the sound waves
   from its black hole (`ripple` on its `CLUSTERS` entry, Fabian et al. 2003)
-  raised 53 to 56 octaves. A contralto voice sings the top octave in
-  phrases, on the note or its own third and fifth harmonics, through vowel
-  formants. `soundParams` maps the view radius, on the overview's log span,
-  to octave weights, filter cutoff, reverb mix, rumble and voice level;
-  zooming out sinks the voice under the lower octaves. `createAmbient`
-  builds the graph on the first user gesture. Toggled with the Sound button or `m`, with a
+  raised 53 to 56 octaves, with a bare fifth and faint high harmonics over
+  it. A contralto voice sings falling phrases (`phraseNotes`) through vowel
+  formants, answered by a long feedback echo. Her notes come from the stop
+  (`stopNotes`): where it has orbits (`stopPeriods`: a planet and its moons,
+  a star system's planets and binary, the S-stars), their periods raised by
+  whole octaves the same way (`notesFor`), so resonant systems sing their
+  own intervals; elsewhere a minor mode on the drone. Hovering an object
+  plucks its note (`pluckHz`): its period raised by octaves, or a note of
+  the mode fixed by its name. `soundParams` maps the view radius, on the
+  overview's log span, to octave weights, filter cutoff, reverb mix, rumble
+  and voice level; zooming out sinks the voice under the lower octaves, and
+  past `visibilityLimit` everything but the rumble fades out. With nothing
+  hoverable on screen she does not sing. `createAmbient` builds the graph
+  on the first user gesture; main.js passes it the stop, the hit count and
+  the hovered name each frame. Toggled with the Sound button or `m`, with a
   volume slider beside it; both are kept in `localStorage`.
 - `www/js/main.js` — camera state `{center, metersPerPixel}`, the animation
   loop, level stops, and input (buttons, wheel, keys, hash). A level with
